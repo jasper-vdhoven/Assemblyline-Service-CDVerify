@@ -1,0 +1,47 @@
+name: CodeDirVerify
+version: $SERVICE_TAG
+description: Analyses Mach-O CDHashes and whether their notarisation has been revoked by Apple.
+
+accepts: executable/mach-o
+rejects: empty|metadata/.*
+
+stage: SECONDARY
+category: External
+
+file_required: true
+timeout: 60
+
+enabled: false
+privileged: false
+
+config:
+  proxy: ""
+
+heuristics:
+  - heur_id: 1
+    name: CDHash is Revoked (ad-hoc)
+    filetype: "executable/mach-o"
+    description:
+      >
+      The CDHash for this Mach-O has been revoked by Apple's Notary service. 
+      
+      The creation and modified dates for this change are the same. 
+      It is therefor likely this was an ad-hoc signed binary which has been blocked by Apple.
+    score: 1000
+  - heur_id: 2
+    name: CDHash is Revoked (notarised)
+    filetype: "executable/mach-o"
+    description:
+      >
+      The CDHash for this Mach-O has been revoked by Apple's Notary service. 
+      
+      The creation date is prior to the modification date of this change. 
+      It is therefor inferred that this binary was previously notarised and Apple detected something
+      that warranted them revoking its notary status.
+    score: 1000
+
+docker_config:
+  image: ${REGISTRY}/assemblyline-service-codesignature-verify:$SERVICE_TAG
+  cpu_cores: 1.0
+  ram_mb: 1024
+  allow_internet_access: true
